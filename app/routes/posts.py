@@ -31,7 +31,7 @@ async def create_post(post: PostCreate):
     # Verify campaign exists
     campaign_check = await execute_one(
         "SELECT id FROM campaigns WHERE id = %s",
-        post.campaign_id
+        str(post.campaign_id)
     )
     if not campaign_check:
         raise HTTPException(status_code=404, detail="Campaign not found")
@@ -60,7 +60,7 @@ async def create_post(post: PostCreate):
     try:
         row = await execute_insert(
             query,
-            post.campaign_id,
+            str(post.campaign_id),
             post.title,
             post.content,
             post.status,
@@ -99,7 +99,7 @@ async def get_posts(
             ORDER BY created_at DESC
         """
         try:
-            rows = await execute_query(query, campaign_id)
+            rows = await execute_query(query, str(campaign_id))
             return [PostResponse(**dict(row)) for row in rows]
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
@@ -177,7 +177,7 @@ async def update_post(post_id: UUID, post: PostUpdate):
         WHERE id = %s
     """
 
-    values.append(post_id)
+    values.append(str(post_id))
 
     try:
         result = await execute_update(query, *values)
@@ -200,7 +200,7 @@ async def delete_post(post_id: UUID):
 
     query = "DELETE FROM posts WHERE id = %s"
     try:
-        result = await execute_update(query, post_id)
+        result = await execute_update(query, str(post_id))
         if result == "DELETE 0":
             raise HTTPException(status_code=404, detail="Post not found")
         return MessageResponse(message="Post deleted successfully")

@@ -26,7 +26,7 @@ async def create_expense(expense: ExpenseCreate):
     # Check if campaign exists
     campaign_check = await execute_one(
         "SELECT id FROM campaigns WHERE id = %s",
-        expense.campaign_id
+        str(expense.campaign_id)
     )
     if not campaign_check:
         raise HTTPException(status_code=404, detail="Campaign not found")
@@ -50,7 +50,7 @@ async def create_expense(expense: ExpenseCreate):
     try:
         row = await execute_insert(
             query,
-            expense.campaign_id,
+            str(expense.campaign_id),
             expense.expense_type,
             expense.amount,
             expense.expense_date
@@ -84,7 +84,7 @@ async def get_expenses(
             ORDER BY expense_date DESC
         """
         try:
-            rows = await execute_query(query, campaign_id)
+            rows = await execute_query(query, str(campaign_id))
             return [ExpenseResponse(**dict(row)) for row in rows]
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
@@ -117,7 +117,7 @@ async def delete_expense(expense_id: UUID):
 
     query = "DELETE FROM expenses WHERE id = %s"
     try:
-        result = await execute_update(query, expense_id)
+        result = await execute_update(query, str(expense_id))
         if result == "DELETE 0":
             raise HTTPException(status_code=404, detail="Expense not found")
         return MessageResponse(message="Expense deleted successfully")

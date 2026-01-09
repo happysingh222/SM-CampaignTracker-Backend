@@ -111,7 +111,7 @@ async def get_campaign_by_id(campaign_id: UUID):
         WHERE id = %s
     """
     try:
-        row = await execute_one(query, campaign_id)
+        row = await execute_one(query, str(campaign_id))  # ✅ FIX
         if not row:
             raise HTTPException(status_code=404, detail="Campaign not found")
         return CampaignResponse(**dict(row))
@@ -172,7 +172,7 @@ async def update_campaign(campaign_id: UUID, campaign: CampaignUpdate):
         WHERE id = %s
     """
 
-    values.append(campaign_id)
+    values.append(str(campaign_id))  # ✅ FIX
 
     try:
         result = await execute_update(query, *values)
@@ -186,14 +186,14 @@ async def update_campaign(campaign_id: UUID, campaign: CampaignUpdate):
 
 
 # =========================================================
-# DELETE CAMPAIGN
+# DELETE CAMPAIGN 
 # =========================================================
 
 @router.delete("/{campaign_id}", response_model=MessageResponse)
 async def delete_campaign(campaign_id: UUID):
     query = "DELETE FROM campaigns WHERE id = %s"
     try:
-        result = await execute_update(query, campaign_id)
+        result = await execute_update(query, str(campaign_id))  # ✅ FIX
         if result == "DELETE 0":
             raise HTTPException(status_code=404, detail="Campaign not found")
         return MessageResponse(message="Campaign deleted successfully")
