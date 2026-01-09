@@ -29,6 +29,7 @@ async def create_campaign(campaign: CampaignCreate):
             campaign.start_date,
             campaign.end_date
         )
+        
         return CampaignResponse(**dict(result))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
