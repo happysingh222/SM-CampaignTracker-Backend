@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
 from app.routes import campaigns, posts, expenses, dashboard
 from app.database import close_db_pool
 import atexit
@@ -9,12 +11,34 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Include routers
+# =========================================================
+# CORS CONFIGURATION
+# =========================================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",   # React local
+        "http://127.0.0.1:3000",
+        "*",                       # Allow all (OK for demo)
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],          # GET, POST, PUT, DELETE, etc.
+    allow_headers=["*"],          # Authorization, Content-Type, etc.
+)
+
+# =========================================================
+# ROUTERS
+# =========================================================
+
 app.include_router(campaigns.router)
 app.include_router(posts.router)
 app.include_router(expenses.router)
 app.include_router(dashboard.router)
 
+# =========================================================
+# ROOT
+# =========================================================
 
 @app.get("/")
 async def root():
@@ -24,14 +48,14 @@ async def root():
         "docs": "/docs"
     }
 
+# =========================================================
+# SHUTDOWN EVENT
+# =========================================================
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Close database pool on shutdown"""
-    from app.database import close_db_pool
     close_db_pool()
 
-
-# Register cleanup function
-atexit.register(lambda: None)  # Placeholder for sync cleanup if needed
-
+# Optional sync cleanup hook
+atexit.register(lambda: None)
