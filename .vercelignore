@@ -16,5 +16,6 @@ htmlcov/
 *.log
 .env.local
 migrate.py
-database.py
+# Only ignore root database.py, not app/database.py
+/database.py
 
