@@ -1,22 +1,54 @@
-from fastapi import APIRouter, HTTPException, Query
-from typing import List, Optional
+from fastapi import APIRouter, HTTPException
+from typing import List
 from uuid import UUID
+
 from app.models import (
-    CampaignCreate, CampaignUpdate, CampaignResponse, 
-    CampaignSummary, MessageResponse
+    CampaignCreate,
+    CampaignUpdate,
+    CampaignResponse,
+    CampaignSummary,
+    MessageResponse
 )
-from app.database import execute_query, execute_one, execute_insert, execute_update
+from app.database import (
+    execute_query,
+    execute_one,
+    execute_insert,
+    execute_update
+)
 
-router = APIRouter(prefix="/campaigns", tags=["campaigns"])
+router = APIRouter(
+    prefix="/campaigns",
+    tags=["campaigns"]
+)
 
+# =========================================================
+# CREATE CAMPAIGN
+# =========================================================
 
 @router.post("", response_model=CampaignResponse, status_code=201)
 async def create_campaign(campaign: CampaignCreate):
-    """Create a new campaign"""
     query = """
-        INSERT INTO campaigns (name, platform, objective, budget, status, start_date, end_date)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING id, name, platform, objective, budget, status, start_date, end_date, created_at, updated_at
+        INSERT INTO campaigns (
+            name,
+            platform,
+            objective,
+            budget,
+            status,
+            start_date,
+            end_date
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        RETURNING
+            id,
+            name,
+            platform,
+            objective,
+            budget,
+            status,
+            start_date,
+            end_date,
+            created_at,
+            updated_at
     """
     try:
         result = await execute_insert(
@@ -29,95 +61,119 @@ async def create_campaign(campaign: CampaignCreate):
             campaign.start_date,
             campaign.end_date
         )
-        
         return CampaignResponse(**dict(result))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
+# =========================================================
+# GET ALL CAMPAIGNS
+# =========================================================
+
 @router.get("", response_model=List[CampaignSummary])
 async def get_all_campaigns():
-    """Get all campaigns"""
     query = """
-        SELECT id, name, platform, status, budget
+        SELECT
+            id,
+            name,
+            platform,
+            status,
+            budget
         FROM campaigns
         ORDER BY created_at DESC
     """
     try:
-        results = await execute_query(query)
-        return [CampaignSummary(**dict(row)) for row in results]
+        rows = await execute_query(query)
+        return [CampaignSummary(**dict(row)) for row in rows]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# =========================================================
+# GET CAMPAIGN BY ID
+# =========================================================
+
 @router.get("/{campaign_id}", response_model=CampaignResponse)
 async def get_campaign_by_id(campaign_id: UUID):
-    """Get campaign by ID"""
     query = """
-        SELECT id, name, platform, objective, budget, status, start_date, end_date, created_at, updated_at
+        SELECT
+            id,
+            name,
+            platform,
+            objective,
+            budget,
+            status,
+            start_date,
+            end_date,
+            created_at,
+            updated_at
         FROM campaigns
-        WHERE id = $1
+        WHERE id = %s
     """
     try:
-        result = await execute_one(query, campaign_id)
-        if not result:
+        row = await execute_one(query, campaign_id)
+        if not row:
             raise HTTPException(status_code=404, detail="Campaign not found")
-        return CampaignResponse(**dict(result))
+        return CampaignResponse(**dict(row))
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# =========================================================
+# UPDATE CAMPAIGN
+# =========================================================
+
 @router.put("/{campaign_id}", response_model=MessageResponse)
 async def update_campaign(campaign_id: UUID, campaign: CampaignUpdate):
-    """Update a campaign"""
-    # Build dynamic update query
     updates = []
     values = []
-    param_count = 1
-    
+
     if campaign.name is not None:
-        updates.append(f"name = ${param_count}")
+        updates.append("name = %s")
         values.append(campaign.name)
-        param_count += 1
+
     if campaign.platform is not None:
-        updates.append(f"platform = ${param_count}")
+        updates.append("platform = %s")
         values.append(campaign.platform)
-        param_count += 1
+
     if campaign.objective is not None:
-        updates.append(f"objective = ${param_count}")
+        updates.append("objective = %s")
         values.append(campaign.objective)
-        param_count += 1
+
     if campaign.budget is not None:
-        updates.append(f"budget = ${param_count}")
+        updates.append("budget = %s")
         values.append(campaign.budget)
-        param_count += 1
+
     if campaign.status is not None:
-        updates.append(f"status = ${param_count}")
+        updates.append("status = %s")
         values.append(campaign.status)
-        param_count += 1
+
     if campaign.start_date is not None:
-        updates.append(f"start_date = ${param_count}")
+        updates.append("start_date = %s")
         values.append(campaign.start_date)
-        param_count += 1
+
     if campaign.end_date is not None:
-        updates.append(f"end_date = ${param_count}")
+        updates.append("end_date = %s")
         values.append(campaign.end_date)
-        param_count += 1
-    
+
     if not updates:
-        raise HTTPException(status_code=400, detail="No fields to update")
-    
-    updates.append(f"updated_at = CURRENT_TIMESTAMP")
-    values.append(campaign_id)
-    
+        raise HTTPException(
+            status_code=400,
+            detail="No fields provided for update"
+        )
+
+    updates.append("updated_at = CURRENT_TIMESTAMP")
+
     query = f"""
         UPDATE campaigns
         SET {', '.join(updates)}
-        WHERE id = ${param_count}
+        WHERE id = %s
     """
-    
+
+    values.append(campaign_id)
+
     try:
         result = await execute_update(query, *values)
         if result == "UPDATE 0":
@@ -129,10 +185,13 @@ async def update_campaign(campaign_id: UUID, campaign: CampaignUpdate):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# =========================================================
+# DELETE CAMPAIGN
+# =========================================================
+
 @router.delete("/{campaign_id}", response_model=MessageResponse)
 async def delete_campaign(campaign_id: UUID):
-    """Delete a campaign"""
-    query = "DELETE FROM campaigns WHERE id = $1"
+    query = "DELETE FROM campaigns WHERE id = %s"
     try:
         result = await execute_update(query, campaign_id)
         if result == "DELETE 0":
@@ -142,4 +201,3 @@ async def delete_campaign(campaign_id: UUID):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
