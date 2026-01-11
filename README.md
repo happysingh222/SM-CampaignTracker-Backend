@@ -1,254 +1,169 @@
 # Social Media Campaign Management API
+A production-ready FastAPI backend for managing social media campaigns, posts, and expenses with PostgreSQL (Supabase).
+Designed to demonstrate clean REST APIs, real database integration, analytics endpoints, and cloud deployment readiness.
 
-A FastAPI-based REST API for managing social media campaigns, posts, and expenses using PostgreSQL (Supabase).
 
-## Features
+# Overview
+This service provides a backend API to manage end-to-end lifecycle of social media campaigns, including:
+ . Campaign planning and tracking
+ . Campaign posts management
+ . Expense tracking per campaign
+ . Aggregated analytics for dashboards
 
-- ✅ Campaign Management (CRUD operations)
-- ✅ Post Management (CRUD operations)
-- ✅ Expense Tracking (Create, Read, Delete)
-- ✅ Dashboard Analytics (Summary and Campaign Spend)
 
-## Tech Stack
+The project is structured to reflect real-world backend development practices, including environment-based configuration, database migrations, and cloud deployment compatibility.
 
-- **FastAPI** - Modern, fast web framework
-- **PostgreSQL** - Database (Supabase)
-- **psycopg2** - PostgreSQL adapter for Python
-- **Pydantic** - Data validation
+# Core Features
 
-## Setup
+# Campaign Management
+. Create, update, retrieve, and delete campaigns
+. Campaign metadata: platform, objective, budget, timeline, status
 
-### 1. Install Dependencies
+# Post Management
+. Create and manage posts under campaigns
+. Schedule posts and track post status
+. Automatic cleanup on campaign deletion
 
-```bash
-pip install -r requirements.txt
-```
+# Expense Tracking
+. Track campaign-level expenses
+. Categorized expenses with date-based tracking
+. Campaign spend calculation
 
-### 2. Environment Variables
+# Dashboard & Analytics
+. Summary statistics (campaign count, spend, posts)
+. Campaign-wise spend aggregation for charts
+. Optimized read-only analytics endpoints
 
-Create a `.env` file in the root directory:
+# Tech Stack
 
-```env
-DATABASE_URL=postgresql://postgres:SCeT7ynvjVxV2tt1mU%26H@db.olkjpofcuvvaaezwplrd.supabase.co:5432/postgres
-```
+. FastAPI — REST API framework
+. PostgreSQL — Relational database (Supabase)
+. psycopg2 — PostgreSQL driver
+. Pydantic — Request/response validation
+. Uvicorn — ASGI server
+. Vercel — Serverless deployment
 
-**Note:** If your password contains special characters like `&`, you may need to URL encode them (e.g., `&` becomes `%26`). The example above shows the encoded version.
+# Project Structure
 
-### 3. Run Database Migration
-
-Execute the migration script to create tables:
-
-```bash
-python migrate.py
-```
-
-**Alternative methods:**
-- Using psql: `psql $DATABASE_URL -f migrations/init.sql`
-- Using Supabase Dashboard: Copy SQL from `migrations/init.sql` and run in SQL Editor
-
-**Note:** The migration is idempotent (safe to run multiple times). See `MIGRATION.md` for detailed instructions.
-
-### 4. Run the Application
-
-```bash
-uvicorn app.main:app --reload
-```
-
-The API will be available at `http://localhost:8000`
-
-## API Documentation
-
-Once the server is running, visit:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-## API Endpoints
-
-### Campaigns
-
-- `POST /campaigns` - Create a new campaign
-- `GET /campaigns` - Get all campaigns
-- `GET /campaigns/{campaign_id}` - Get campaign by ID
-- `PUT /campaigns/{campaign_id}` - Update campaign
-- `DELETE /campaigns/{campaign_id}` - Delete campaign
-
-### Posts
-
-- `POST /posts` - Create a new post
-- `GET /posts?campaign_id={uuid}` - Get posts (optionally filtered by campaign)
-- `PUT /posts/{post_id}` - Update post
-- `DELETE /posts/{post_id}` - Delete post
-
-### Expenses
-
-- `POST /expenses` - Add a new expense
-- `GET /expenses?campaign_id={uuid}` - Get expenses (optionally filtered by campaign)
-- `DELETE /expenses/{expense_id}` - Delete expense
-
-### Dashboard
-
-- `GET /dashboard/summary` - Get dashboard summary statistics
-- `GET /dashboard/campaign-spend` - Get campaign spend chart data
-
-## Example Requests
-
-### Create Campaign
-
-```bash
-curl -X POST "http://localhost:8000/campaigns" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Diwali Sale 2026",
-    "platform": "Instagram",
-    "objective": "Sales",
-    "budget": 50000,
-    "status": "planned",
-    "start_date": "2026-10-01",
-    "end_date": "2026-10-15"
-  }'
-```
-
-### Create Post
-
-```bash
-curl -X POST "http://localhost:8000/posts" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "campaign_id": "c1a2b3d4-1111-2222-3333-444455556666",
-    "title": "Diwali Offer Banner",
-    "content": "Flat 50% off on all items",
-    "status": "scheduled",
-    "scheduled_date": "2026-10-02"
-  }'
-```
-
-### Add Expense
-
-```bash
-curl -X POST "http://localhost:8000/expenses" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "campaign_id": "c1a2b3d4-1111-2222-3333-444455556666",
-    "expense_type": "ads",
-    "amount": 10000,
-    "expense_date": "2026-10-03"
-  }'
-```
-
-## Project Structure
-
-```
-.
+   
 ├── app/
-│   ├── __init__.py
-│   ├── main.py              # FastAPI application
-│   ├── database.py          # Database connection and queries
-│   ├── models.py            # Pydantic models
+│   ├── main.py              # FastAPI application entry point
+│   ├── database.py          # Database connection and query helpers
+│   ├── models.py            # Pydantic request/response models
 │   └── routes/
-│       ├── __init__.py
-│       ├── campaigns.py     # Campaign endpoints
-│       ├── posts.py         # Post endpoints
-│       ├── expenses.py      # Expense endpoints
-│       └── dashboard.py     # Dashboard endpoints
+│       ├── campaigns.py     # Campaign APIs
+│       ├── posts.py         # Post APIs
+│       ├── expenses.py      # Expense APIs
+│       └── dashboard.py     # Analytics APIs
 ├── migrations/
-│   └── init.sql            # Database migration script
+│   └── init.sql             # Idempotent DB migration script
 ├── api/
-│   └── index.py           # Vercel serverless function entry point
+│   └── index.py             # Vercel serverless entry point
 ├── requirements.txt
-├── vercel.json            # Vercel configuration
-├── .vercelignore          # Vercel ignore file
-├── .env                   # Environment variables (not in git)
+├── vercel.json
+├── .vercelignore
+├── .env.example
 └── README.md
-```
 
-## Deployment to Vercel
+# Environment Setup
+# Prerequisites
 
-This application is configured for deployment on Vercel.
+ . Python 3.9+
+ . PostgreSQL database (Supabase recommended)
+ . Virtual environment enabled
 
-### Prerequisites
+# Installation
+# 1. Clone Repository
+      git clone <repository-url>
+      cd <repository-name>
 
-1. A Vercel account (sign up at [vercel.com](https://vercel.com))
-2. Vercel CLI installed (optional, for CLI deployment):
-   ```bash
-   npm i -g vercel
-   ```
+# 2. Create Virtual Environment
+      python3 -m venv env
+      source env/bin/activate
+# 3. Install Dependencies
+      pip install -r requirements.txt
 
-### Deployment Steps
+# Environment Variables
 
-#### Option 1: Deploy via Vercel Dashboard
+   . Create a .env file in the project root:
+   . DATABASE_URL=postgresql://postgres:<password>@<host>:5432/postgres
 
-1. **Push your code to GitHub/GitLab/Bitbucket**
+# Database Migration
+   . Create required tables using the provided migration script:
+      python migrate.py
 
-2. **Import your repository in Vercel**:
-   - Go to [vercel.com/new](https://vercel.com/new)
-   - Import your Git repository
-   - Vercel will automatically detect the FastAPI configuration
 
-3. **Set Environment Variables**:
-   - In your Vercel project settings, go to "Environment Variables"
-   - Add `DATABASE_URL` with your PostgreSQL connection string
-   - Make sure to URL encode special characters in the password (e.g., `&` becomes `%26`)
+# Running the Application Locally
+   . uvicorn app.main:app --reload
 
-4. **Deploy**:
-   - Click "Deploy"
-   - Vercel will build and deploy your application
+# API Documentation
+   Interactive documentation is automatically generated:
+# Swagger UI:
+   http://localhost:8000/docs
+# ReDoc:
+   http://localhost:8000/redoc
 
-#### Option 2: Deploy via Vercel CLI
 
-1. **Install Vercel CLI** (if not already installed):
-   ```bash
-   npm i -g vercel
-   ```
+# API Endpoints Summary
 
-2. **Login to Vercel**:
-   ```bash
-   vercel login
-   ```
+# Campaigns
+ . POST /campaigns
+ . GET /campaigns
+ . GET /campaigns/{campaign_id}
+ . PUT /campaigns/{campaign_id}
+ . DELETE /campaigns/{campaign_id}
 
-3. **Deploy**:
-   ```bash
-   vercel
-   ```
+# Posts
+ . POST /posts
+ . GET /posts
+ . PUT /posts/{post_id}
+ . DELETE /posts/{post_id}
 
-4. **Set Environment Variables**:
-   ```bash
-   vercel env add DATABASE_URL
-   ```
-   Enter your database URL when prompted.
+# Expenses
+ . POST /expenses
+ . GET /expenses
+ . DELETE /expenses/{expense_id}
 
-5. **Deploy to Production**:
-   ```bash
-   vercel --prod
-   ```
+# Dashboard
+ . GET /dashboard/summary
+ . GET /dashboard/campaign-spend
 
-### Vercel Configuration
 
-The project includes:
-- `vercel.json` - Vercel configuration file
-- `api/index.py` - Serverless function entry point
-- `.vercelignore` - Files to exclude from deployment
+# Deployment (Vercel)
+ . The project is configured for Vercel serverless deployment.
 
-### Important Notes for Vercel
+# Deployment Steps
+    Push code to a public Git repository
+    Import the repository into Vercel
+    Set environment variables in Vercel dashboard:
+      DATABASE_URL
+   Deploy
 
-- **Connection Pooling**: The database connection pool is optimized for serverless environments with reduced max connections
-- **Cold Starts**: First request after inactivity may be slower due to cold starts
-- **Environment Variables**: Make sure to set `DATABASE_URL` in Vercel dashboard
-- **Database Migration**: Run migrations locally or use a separate migration service before deploying
+# After deployment:
+      https://<project-name>.vercel.app
 
-### Post-Deployment
 
-After deployment, your API will be available at:
-- Production: `https://your-project.vercel.app`
-- Preview: `https://your-project-git-branch.vercel.app`
+# API docs available at:
+      https://<project-name>.vercel.app/docs
 
-Access the API documentation at:
-- `https://your-project.vercel.app/docs`
 
-## Notes
+# Production Considerations
+   Optimized database connections for serverless environments
+   Connection pooling limits configured for Supabase
+   Safe cascading deletes via foreign key constraints
+   Stateless API design
 
-- The API uses raw SQL queries (no ORM) as requested
-- All database operations are async for better performance
-- Connection pooling for performance (optimized for serverless)
-- Foreign key constraints ensure data integrity
-- Cascade delete is enabled for posts and expenses when a campaign is deleted
+# How to Test (Quick)
+   Create a campaign
+   Add posts and expenses to the campaign
+   Fetch dashboard summary
+   Verify campaign spend aggregation
+   Delete campaign and confirm cascade cleanup
 
+# Purpose of This Project
+   This project was built as part of a technical evaluation to demonstrate:
+      . Backend API design
+      . Database modeling
+      . Analytics endpoints
+      . Cloud deployment readiness
+      . Clean, maintainable code structure
